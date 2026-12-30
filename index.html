@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX HORIZON — 10-Bike Open World</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Start / Title Screen -->
+  <div id="titleScreen" class="overlay title-overlay">
+    <div class="title-card">
+      <div class="title-badge">OPEN WORLD FREE ROAM</div>
+      <h1 class="game-title">APEX <span>HORIZON</span></h1>
+      <p class="title-sub">Roam a vast coastal-to-mountain island on <strong>10 unique 3D bikes</strong> — hit mega ramps, blast the drag strip, carve canyon dunes, and switch rides anytime.</p>
+      <div class="title-features">
+        <span>10 Distinct Bikes</span>
+        <span>5 Seamless Biomes</span>
+        <span>Day / Sunset / Night</span>
+        <span>Stunts &amp; Boost</span>
+      </div>
+      <div class="title-actions">
+        <button id="playBtn" class="btn btn-primary btn-lg">PLAY FREE ROAM</button>
+        <button id="titleGarageBtn" class="btn btn-ghost btn-lg">EXPLORE 10 BIKES</button>
+      </div>
+      <div class="title-controls-hint">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive &nbsp;·&nbsp;
+        <kbd>Shift</kbd> Nitro &nbsp;·&nbsp;
+        <kbd>Space</kbd> Drift &nbsp;·&nbsp;
+        <kbd>E</kbd> Wheelie &nbsp;·&nbsp;
+        <kbd>1</kbd>-<kbd>0</kbd> Switch Bike &nbsp;·&nbsp;
+        <kbd>G</kbd> Garage &nbsp;·&nbsp;
+        <kbd>T</kbd> Time
+      </div>
+    </div>
+  </div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Minimap & Zone -->
+    <div class="hud-top-left">
+      <div class="minimap-wrap">
+        <canvas id="minimapCanvas" width="168" height="168"></canvas>
+        <div class="minimap-compass" id="compassDir">N</div>
+      </div>
+      <div class="zone-pill">
+        <div class="zone-dot" id="zoneDot"></div>
+        <div>
+          <div class="zone-name" id="zoneName">Coastal Marina</div>
+          <div class="zone-surface" id="surfaceLabel">ASPHALT</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Event / Stunt Banner -->
+    <div class="hud-top-center">
+      <div id="toastBanner" class="toast-banner hidden"></div>
+      <div id="stuntBanner" class="stunt-banner hidden">
+        <div class="stunt-label" id="stuntLabel">BIG AIR!</div>
+        <div class="stunt-score" id="stuntScore">+450 PTS</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Stats & Quick Buttons -->
+    <div class="hud-top-right">
+      <div class="stats-row">
+        <div class="stat-chip">
+          <span class="stat-chip-label">STARS</span>
+          <span class="stat-chip-val" id="starsVal">0 / 20</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">SCORE</span>
+          <span class="stat-chip-val" id="scoreVal">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">BEST</span>
+          <span class="stat-chip-val" id="bestSpeedVal">0</span>
+        </div>
+      </div>
+      <div class="quick-btns">
+        <button id="garageBtn" class="chip-btn" title="Garage (G)">GARAGE <kbd>G</kbd></button>
+        <button id="travelBtn" class="chip-btn" title="Fast Travel (M)">MAP</button>
+        <button id="camBtn" class="chip-btn" title="Camera (C)">CAM <kbd>C</kbd></button>
+        <button id="timeBtn" class="chip-btn" title="Time of Day (T)">DAY <kbd>T</kbd></button>
+        <button id="soundBtn" class="chip-btn" title="Audio (V)">SFX ON</button>
+        <button id="helpBtn" class="chip-btn" title="Controls (?)">?</button>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Bike Switcher Strip -->
+    <div class="hud-bottom-left">
+      <div class="current-bike-tag">
+        <span class="bike-cat-badge" id="hudBikeCat">SUPERBIKE</span>
+        <span class="hud-bike-name" id="hudBikeName">Viper R1</span>
+      </div>
+      <div class="bike-strip" id="bikeStrip"></div>
+    </div>
+
+    <!-- Bottom Right: Speedometer & Nitro -->
+    <div class="hud-bottom-right">
+      <div class="speedo-panel">
+        <svg viewBox="0 0 180 120" class="speedo-svg">
+          <defs>
+            <linearGradient id="rpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#22d3ee" />
+              <stop offset="60%" stop-color="#facc15" />
+              <stop offset="100%" stop-color="#ef4444" />
+            </linearGradient>
+          </defs>
+          <path d="M 22 104 A 72 72 0 1 1 158 104" class="speedo-track" />
+          <path d="M 22 104 A 72 72 0 1 1 158 104" class="speedo-arc" id="speedoArc" stroke="url(#rpmGrad)" />
+        </svg>
+        <div class="speedo-readout">
+          <div class="speed-num" id="speedNum">0</div>
+          <div class="speed-unit">KM/H</div>
+          <div class="gear-badge" id="gearBadge">N</div>
+        </div>
+        <div class="nitro-bar-wrap">
+          <span class="nitro-label">NITRO</span>
+          <div class="nitro-bar"><div class="nitro-fill" id="nitroFill"></div></div>
+        </div>
+        <div class="status-pills">
+          <span id="wheeliePill" class="mini-pill hidden">WHEELIE</span>
+          <span id="driftPill" class="mini-pill hidden">DRIFT</span>
+          <span id="airPill" class="mini-pill hidden">AIR</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch Controls (shown automatically on touch / small screens) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div class="touch-left">
+        <button id="tLeft" class="touch-btn">◀</button>
+        <button id="tRight" class="touch-btn">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="tWheelie" class="touch-btn touch-sm">UP</button>
+        <button id="tNitro" class="touch-btn touch-nitro">BOOST</button>
+        <button id="tBrake" class="touch-btn touch-brake">BRK</button>
+        <button id="tGas" class="touch-btn touch-gas">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garage Overlay (live 3D camera orbits the selected bike!) -->
+  <div id="garageOverlay" class="garage-overlay hidden">
+    <div class="garage-top">
+      <div>
+        <div class="title-badge">BIKE GARAGE · 10 RIDES</div>
+        <h2 class="garage-title" id="garageBikeName">Viper R1</h2>
+        <div class="garage-subtitle" id="garageBikeDesc">Track-bred superbike with razor cornering and screaming inline-4 power.</div>
+      </div>
+      <button id="closeGarageBtn" class="btn btn-primary">RIDE THIS BIKE <kbd>G</kbd></button>
+    </div>
+
+    <div class="garage-hint">Drag anywhere to rotate camera around bike · Click swatches to customize paint</div>
+
+    <div class="garage-right">
+      <div class="stats-card">
+        <div class="garage-cat" id="garageBikeCat">SUPERBIKE</div>
+        <div class="stat-row"><span>Top Speed</span><div class="bar"><i id="statSpeed"></i></div><b id="statSpeedNum"></b></div>
+        <div class="stat-row"><span>Acceleration</span><div class="bar"><i id="statAccel"></i></div><b id="statAccelNum"></b></div>
+        <div class="stat-row"><span>Handling</span><div class="bar"><i id="statHandle"></i></div><b id="statHandleNum"></b></div>
+        <div class="stat-row"><span>Off-Road Grip</span><div class="bar"><i id="statOffroad"></i></div><b id="statOffroadNum"></b></div>
+        <div class="stat-row"><span>Jump &amp; Stunt</span><div class="bar"><i id="statJump"></i></div><b id="statJumpNum"></b></div>
+        <div class="paint-section">
+          <span class="paint-label">PAINT LIVERY</span>
+          <div class="paint-swatches" id="paintSwatches"></div>
+        </div>
+        <div class="engine-badge" id="garageEngine">Inline-4 · 1000cc</div>
+      </div>
+    </div>
+
+    <div class="garage-bottom">
+      <div class="garage-grid" id="garageGrid"></div>
+    </div>
+  </div>
+
+  <!-- Fast Travel Modal -->
+  <div id="travelOverlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="title-badge">FAST TRAVEL</div>
+          <h2>Choose a District</h2>
+        </div>
+        <button id="closeTravelBtn" class="btn btn-ghost">Close</button>
+      </div>
+      <div class="travel-grid" id="travelGrid"></div>
+      <div class="travel-stats" id="travelStats"></div>
+    </div>
+  </div>
+
+  <!-- Controls Help Modal -->
+  <div id="helpOverlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="title-badge">CONTROLS</div>
+          <h2>How to Ride</h2>
+        </div>
+        <button id="closeHelpBtn" class="btn btn-ghost">Close</button>
+      </div>
+      <div class="controls-table">
+        <div><kbd>W</kbd> / <kbd>↑</kbd></div><div>Accelerate</div>
+        <div><kbd>S</kbd> / <kbd>↓</kbd></div><div>Brake / Reverse</div>
+        <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></div><div>Steer &amp; Lean (mid-air yaw)</div>
+        <div><kbd>Shift</kbd></div><div>Nitro Boost</div>
+        <div><kbd>Space</kbd></div><div>Handbrake / Drift</div>
+        <div><kbd>E</kbd> / <kbd>F</kbd></div><div>Wheelie / Mid-Air Backflip</div>
+        <div><kbd>Q</kbd></div><div>Mid-Air Frontflip / Nose Dip</div>
+        <div><kbd>1</kbd> – <kbd>0</kbd></div><div>Switch Between All 10 Bikes Instantly</div>
+        <div><kbd>G</kbd> / <kbd>Tab</kbd></div><div>Open 3D Garage &amp; Paint Shop</div>
+        <div><kbd>C</kbd></div><div>Cycle Camera (Chase / Close / Low / FPV / Far)</div>
+        <div><kbd>T</kbd></div><div>Cycle Time (Day / Sunset / Night)</div>
+        <div><kbd>M</kbd></div><div>Fast Travel Map</div>
+        <div><kbd>H</kbd></div><div>Horn</div>
+        <div><kbd>R</kbd></div><div>Reset Bike to Nearest Road</div>
+        <div><kbd>V</kbd></div><div>Toggle Sound Effects</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WebGL Fallback -->
+  <div id="webglError" class="overlay hidden">
+    <div class="title-card">
+      <h2>WebGL Required</h2>
+      <p>Your browser does not appear to have WebGL enabled. Please enable hardware acceleration or open in a modern browser (Chrome, Edge, Firefox, Safari).</p>
+    </div>
+  </div>
+
+  <script src="js/math.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/bikes.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
